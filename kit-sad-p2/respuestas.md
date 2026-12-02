@@ -66,7 +66,21 @@ En dos líneas: ¿qué se ve por la calle y qué NO se ve?
 Del **mismo ataque** (la inyección a la web): ¿qué ve el vigilante de la red (el IDS) y qué ve el portero de la web? ¿Por
 qué hacen falta los dos?
 
->
+>### C4 · Suricata y WAF ante el mismo ataque
+
+Ante un mismo ataque de inyección SQL sobre la web (`http://198.51.100.254/?id=1' OR '1'='1`), cada herramienta inspecciona el tráfico desde una capa y posición distinta:
+
+1. **Qué ve Suricata (Capa de Red / Transporte — IDS perimetral):**
+   * Escucha en la interfaz externa (`wan`) del firewall, **antes** del DNAT, viendo paquetes IP en bruto, puertos TCP, flags (SYN, ACK) y frecuencias de conexión.
+   * Aunque en HTTP plano (puerto 80) puede detectar cadenas literales en el *payload* si tiene firmas para ello, **no entiende la lógica ni la estructura de una aplicación web**: no decodifica múltiples niveles de ofuscación (URL encoding, Unicode, comentarios SQL intercalados) ni puede inspeccionar el contenido si el tráfico viaja cifrado por **HTTPS (puerto 443)** sin descifrado TLS. Además, configurado como IDS (`alert`), registra el evento pero no bloquea la petición en curso.
+
+2. **Qué ve el WAF (Capa de Aplicación — Proxy inverso HTTP):**
+   * Recibe la petición HTTP completa en la puerta de la aplicación (`172.16.20.30:8080`), ya reensamblada y normalizada (URI, cabeceras, parámetros `GET`/`POST`, cookies y cuerpo).
+   * Gracias a ModSecurity y OWASP CRS, decodifica las entradas y evalúa el contexto semántico mediante puntuación de anomalías (*anomaly scoring*), detectando patrones de inyección SQL aunque estén ofuscados y **bloqueando activamente** la petición con un `403 Forbidden` antes de que alcance al servidor web o a la base de datos.
+   * Sin embargo, es completamente ciego fuera del tráfico HTTP/HTTPS (no ve escaneos de puertos, ataques a SSH en el puerto 22 ni inundaciones ICMP/SYN).
+
+3. **Por qué hacen falta los dos (Defensa en profundidad):**
+   * Porque son **complementarios y cubren capas diferentes**. Suricata protege el perímetro y todos los servicios de red de la infraestructura (detectando reconocimientos, escaneos o fuerza bruta por SSH), mientras que el WAF actúa como especialista en capa 7 protegiendo la lógica de la aplicación web y la base de datos frente a ataques diseñados para parecer tráfico web legítimo.
 
 ## Bloque D · La nota del servidor (D0 y D4)
 
