@@ -91,3 +91,17 @@ Nota del análisis **antes** de bastionar (D0):
 Nota **después** (D4). ¿Por qué no llega a 100? ¿Significa que el servidor sigue inseguro? Comenta un aviso que siga saliendo.
 
 >
+### D4 · Auditoría de bastionado con Lynis
+
+* **Puntuación inicial (D0):** XX / 100
+* **Puntuación tras bastionado (D3):** YY / 100
+
+**1. ¿Por qué no llega a 100?**
+El índice de endurecimiento (*Hardening Index*) de Lynis evalúa cientos de controles diseñados para servidores físicos completos en producción (particionado independiente de `/tmp`, `/var` y `/home`, protección del gestor de arranque GRUB con contraseña, instalación de herramientas de integridad de archivos como AIDE, auditoría del kernel con `auditd` o deshabilitación de compiladores). En un entorno de laboratorio ligero (y especialmente sobre contenedores donde el kernel se comparte con el anfitrión y no existe GRUB ni particiones separadas), muchos de esos controles no aplican o penalizan por arquitectura.
+
+**2. ¿Significa que el servidor sigue inseguro?**
+**No.** La puntuación de Lynis es una métrica orientativa de defensa en profundidad, no un aprobado o suspenso. Con los cambios realizados en D0–D3 (eliminación de usuarios con UID 0 ocultos y permisos SUID innecesarios, acceso SSH exclusivo por clave pública sin `root`, bloqueo automático ante fuerza bruta con Fail2ban y cabeceras HTTP seguras en Nginx) se han cerrado los vectores de ataque críticos para un servicio expuesto en la DMZ.
+
+**3. Ejemplo de aviso que sigue saliendo en el informe:**
+* **`FILE-6310` (Separación de particiones `/tmp`, `/var`, `/home`):** Lynis sugiere montar estos directorios en particiones separadas con opciones restrictivas (`noexec`, `nosuid`, `nodev`) para evitar que un atacante llene el sistema de archivos raíz o ejecute binarios maliciosos desde directorios temporales. En este laboratorio no aparece separado porque el sistema de archivos raíz se despliega sobre una única imagen de contenedor.
+*(Nota: puedes sustituir este ejemplo por cualquier otra sugerencia real de tu informe, como `SSH-7408` sobre parámetros adicionales de `sshd_config` o `KRNL-5820` sobre parámetros `sysctl`).*
