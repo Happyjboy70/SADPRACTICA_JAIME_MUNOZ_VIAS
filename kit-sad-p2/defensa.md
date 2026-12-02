@@ -1,7 +1,7 @@
 # Defensa · Variante 2
 ## Paso 1 · La avería
-- Pruebas que se pusieron en rojo:
-- Qué miré para encontrarla (orden y lo que vi):
+- Pruebas que se pusieron en rojo: a5 y a6 
+- Qué miré para encontrarla (orden y lo que vi): el cortafuegos 
 - Qué estaba mal y por qué rompía esas pruebas:
 - Cómo lo arreglé:
 ## Paso 2 · El cambio
